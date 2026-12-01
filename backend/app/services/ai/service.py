@@ -16,7 +16,7 @@ from app.models import (
 )
 from app.schemas import AICitation, AIRequestPayload, AIResponseOut
 from app.services.access_control import ensure_patient_access, find_patient_by_identifier
-from app.services.ai.provider import get_ai_provider
+from app.services.ai.provider import AIProviderUnavailableError, get_ai_provider
 from app.services.ai.types import RecordSnippet
 from app.services.audit import log_audit_event
 
@@ -57,7 +57,7 @@ ROLE_ALLOWED_MODES: dict[str, set[str]] = {
 }
 
 DISCLAIMERS: dict[str, str] = {
-    "patient_explain": "AI Assistant cannot diagnose, prescribe, or change medications. Seek urgent clinical help if you feel unwell.",
+    "patient_explain": "AI Assistant provides general health information, precautions, home remedies, and common OTC options to discuss with a pharmacist or clinician. It cannot diagnose or prescribe; seek urgent care if you feel unwell.",
     "junior_note_draft": "AI Draft Only — must be reviewed, edited, and confirmed by a clinician before submission.",
     "report_classify": "Automated classification proposal — clinician confirmation required.",
     "missing_info": "Checklist suggestions only — never treat missing-info prompts as confirmed clinical facts.",
@@ -66,6 +66,18 @@ DISCLAIMERS: dict[str, str] = {
     "source_verify": "Source verification displays stored record text; existence of a document does not prove clinical accuracy.",
     "doc_availability": "Document availability check compares stored files against checklist labels; 'Not found in this record' is not a medical conclusion.",
 }
+
+
+def _calculate_age_label(dob_str: str) -> str:
+    try:
+        dob = datetime.strptime(dob_str.strip(), "%Y-%m-%d").date()
+        today = datetime.now(timezone.utc).date()
+        age = today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))
+        if 0 <= age <= 130:
+            return f"{age} yrs (DOB: {dob_str})"
+    except Exception:
+        pass
+    return dob_str
 
 
 def _build_authorized_snippets(
@@ -80,6 +92,7 @@ def _build_authorized_snippets(
 
     allergies = json.loads(patient.allergies_json or "[]")
     conditions = json.loads(patient.chronic_conditions_json or "[]")
+    age_label = _calculate_age_label(patient.date_of_birth)
     snippets.append(
         RecordSnippet(
             source_type="patient_profile",
@@ -89,6 +102,7 @@ def _build_authorized_snippets(
             date=patient.created_at.strftime("%Y-%m-%d"),
             section="Demographics, Allergies & Chronic Conditions",
             excerpt=(
+                f"Age/DOB: {age_label}. Sex: {patient.sex}. "
                 f"Allergies: {', '.join(allergies) if allergies else 'None recorded'}. "
                 f"Chronic conditions: {', '.join(conditions) if conditions else 'None recorded'}. "
                 f"Blood group: {patient.blood_group}."
@@ -320,13 +334,19 @@ def execute_ai_task(db: Session, *, user: User, payload: AIRequestPayload) -> AI
             )
 
     # Step 5: Invoke provider adapter & build verified citations
-    provider = get_ai_provider()
-    res = provider.run_task(
-        task_mode=payload.task_mode,
-        snippets=snippets,
-        question=q_text,
-        extra_context=extra_context,
-    )
+    try:
+        provider = get_ai_provider(payload.task_mode)
+        res = provider.run_task(
+            task_mode=payload.task_mode,
+            snippets=snippets,
+            question=q_text,
+            extra_context=extra_context,
+        )
+    except AIProviderUnavailableError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
 
     snippet_map = {s.source_id: s for s in snippets}
     citations: list[AICitation] = []

@@ -1,15 +1,12 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import {
   AlertTriangle,
-  Bot,
   CalendarClock,
   CheckCircle2,
   Copy,
   FileText,
-  PhoneCall,
   RefreshCw,
-  Send,
   ShieldAlert,
   ShieldCheck,
   Upload,
@@ -28,8 +25,11 @@ import type {
 } from "../types";
 import { HospitalBadge, StatusBadge } from "../components/StatusBadge";
 import { DocumentViewerModal } from "../components/DocumentViewerModal";
-import { CitationList } from "../components/CitationList";
 import { PatientTimeline } from "../components/PatientTimeline";
+import {
+  type AssistantChatMessage,
+  PatientAssistantPanel,
+} from "../components/PatientAssistantPanel";
 
 interface DashboardData {
   profile: PatientProfile;
@@ -41,10 +41,10 @@ interface DashboardData {
   hospitals: Hospital[];
 }
 
-interface ChatMessage {
-  role: "user" | "assistant";
-  text: string;
-  aiMeta?: AIResponse;
+interface AIStatusResponse {
+  ai_provider_setting: string;
+  is_demo_mode: boolean;
+  active_mode: string;
 }
 
 const DOC_CATEGORIES = [
@@ -71,7 +71,6 @@ export function PatientDashboard() {
   const [manualFallbackText, setManualFallbackText] = useState("");
   const [replaceDocId, setReplaceDocId] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
-  const assistantDocumentInputRef = useRef<HTMLInputElement | null>(null);
 
   // Document review edit state
   const [editingDocId, setEditingDocId] = useState<string | null>(null);
@@ -81,11 +80,11 @@ export function PatientDashboard() {
   // AI chat state
   const [chatInput, setChatInput] = useState("");
   const [chatLoading, setChatLoading] = useState(false);
-  const [chatDocumentId, setChatDocumentId] = useState("");
-  const [messages, setMessages] = useState<ChatMessage[]>([
+  const [geminiActiveLabel, setGeminiActiveLabel] = useState<string | null>("Gemini Live");
+  const [messages, setMessages] = useState<AssistantChatMessage[]>([
     {
       role: "assistant",
-      text: "Hello! I am the CareBridge Patient Record Assistant. I can explain terms and answer questions using only your authorized records. I cannot diagnose, prescribe, or change doses. If you need urgent medical help, please contact hospital staff or emergency services immediately.",
+      text: "Hello! I am your **CareBridge Health Assistant**, powered by **Gemini**. Ask any general health question (such as **fever**, **cold**, **acidity**, or **headache**) to get a brief explanation, **related symptoms**, **precautions**, **safe home remedies**, **common OTC tablets**, and suggestions tailored to your **active health summary**.",
     },
   ]);
 
@@ -104,6 +103,13 @@ export function PatientDashboard() {
 
   useEffect(() => {
     void loadDashboard();
+    void apiRequest<AIStatusResponse>("/api/ai/status")
+      .then((status) => {
+        setGeminiActiveLabel(status.active_mode === "GeminiProvider" ? "Gemini Live" : "Gemini Required");
+      })
+      .catch(() => {
+        setGeminiActiveLabel(null);
+      });
   }, []);
 
   const handleRotateQr = async () => {
@@ -138,7 +144,6 @@ export function PatientDashboard() {
       setUploadFile(null);
       setManualFallbackText("");
       setReplaceDocId(null);
-      setChatDocumentId(uploaded.id);
       setNotice(`Document "${uploaded.title}" uploaded privately (status: ${uploaded.ocr_status}). Review its extracted text, then choose Explain with AI in the document list.`);
       setEditingDocId(uploaded.id);
       setEditText(uploaded.extracted_text);
@@ -224,7 +229,7 @@ export function PatientDashboard() {
         body: JSON.stringify({
           task_mode: "patient_explain",
           question: q,
-          document_id: documentIdOverride ?? (chatDocumentId || undefined),
+          document_id: documentIdOverride,
           draft_context: {
             conversation_history: messages.slice(-8).map(({ role, text }) => ({ role, text })),
           },
@@ -234,7 +239,11 @@ export function PatientDashboard() {
     } catch (err) {
       setMessages((prev) => [
         ...prev,
-        { role: "assistant", text: err instanceof Error ? err.message : "Unable to reach AI service." },
+        {
+          role: "assistant",
+          text: err instanceof Error ? err.message : "Unable to reach Gemini AI service.",
+          isError: true,
+        },
       ]);
     } finally {
       setChatLoading(false);
@@ -257,7 +266,6 @@ export function PatientDashboard() {
         method: "POST",
         body: form,
       });
-      setChatDocumentId(uploaded.id);
       setNotice(`Uploaded "${uploaded.title}". The assistant will explain it if readable text was extracted.`);
       await loadDashboard();
 
@@ -271,7 +279,7 @@ export function PatientDashboard() {
           ...previous,
           {
             role: "assistant",
-            text: "I couldn't read text from this upload, so I can't explain it yet. Open Documents & OCR Review to enter or correct the text, save it, then select this document in the assistant and ask again.",
+            text: "I couldn't read text from this upload, so I can't explain it yet. Open Documents & OCR Review to enter or correct the text, save it, then choose Explain with AI for that document.",
           },
         ]);
       }
@@ -504,7 +512,6 @@ export function PatientDashboard() {
                           title={!doc.extracted_text.trim() ? "Review or enter readable text before asking the assistant." : "Open the assistant and explain this document."}
                           onClick={() => {
                             const question = "Please explain this uploaded document in simple everyday language. Summarize its main findings and any flags printed on it. Explain medical terms. For each readable lab value, compare it only with the reference range printed on this report and explain that an out-of-range result alone is not a diagnosis. Repeat values and units exactly as written. Do not invent missing information or diagnose me. Suggest a few questions I can ask my clinician.";
-                            setChatDocumentId(doc.id);
                             setTab("assistant");
                             void sendAiMessage(question, doc.id);
                           }}
@@ -673,164 +680,21 @@ export function PatientDashboard() {
         )}
 
         {tab === "assistant" && (
-          <div className="grid-2" style={{ gridTemplateColumns: "minmax(0, 1.5fr) minmax(260px, 0.7fr)" }}>
-            <div className="card stack-sm">
-              <div className="row-between">
-                <h3 style={{ margin: 0, display: "flex", alignItems: "center", gap: 8 }}>
-                  <Bot size={18} /> Patient AI Assistant
-                </h3>
-                <span className="badge badge-ai">Health chat + your records</span>
-              </div>
-
-              <div className="row-wrap">
-                {[
-                  "Explain my cholesterol / lipid lab report",
-                  "What medications am I currently prescribed?",
-                  "What does creatinine mean?",
-                  "What can I do at home for a mild cold?",
-                  "Find a nearby medical shop",
-                  "Do I have any MRI brain scans in my records?",
-                  "I have chest pain and need urgent help",
-                ].map((sample) => (
-                  <button
-                    key={sample}
-                    type="button"
-                    className="btn btn-outline btn-sm"
-                    onClick={() => sendAiMessage(sample)}
-                  >
-                    {sample}
-                  </button>
-                ))}
-              </div>
-
-              <label className="stack-xs" htmlFor="assistant-document">
-                <span style={{ fontSize: "0.85rem", fontWeight: 600 }}>Ask about a specific uploaded document (optional)</span>
-                <select
-                  id="assistant-document"
-                  className="input"
-                  value={chatDocumentId}
-                  onChange={(e) => setChatDocumentId(e.target.value)}
-                  disabled={documents.length === 0}
-                >
-                  <option value="">Use the most relevant records</option>
-                  {documents.map((doc) => (
-                    <option key={doc.id} value={doc.id}>
-                      {doc.title} ({doc.patient_confirmation_status})
-                    </option>
-                  ))}
-                </select>
-                {chatDocumentId && !documents.find((doc) => doc.id === chatDocumentId)?.extracted_text.trim() && (
-                  <span style={{ fontSize: "0.78rem", color: "#92400e" }}>
-                    No readable text was extracted. The assistant will tell you if it cannot read this upload.
-                  </span>
-                )}
-              </label>
-
-              <div className="stack-sm" style={{ maxHeight: 430, overflowY: "auto", padding: 6 }}>
-                {messages.map((m, idx) => (
-                  <div
-                    key={idx}
-                    className="card-subtle"
-                    style={{
-                      background: m.role === "user" ? "#eff6ff" : "#f8fafc",
-                      borderColor: m.role === "user" ? "#bfdbfe" : "#dbe3ef",
-                    }}
-                  >
-                    <div className="row-between" style={{ marginBottom: 4 }}>
-                      <strong style={{ fontSize: "0.8rem" }}>{m.role === "user" ? "You" : "CareBridge AI Assistant"}</strong>
-                      {m.aiMeta && (
-                        <div className="row-wrap">
-                          <span className="badge badge-ai">
-                            {m.aiMeta.is_demo_mode ? "Deterministic Demo AI" : `Model: ${m.aiMeta.model_name}`}
-                          </span>
-                          <span className="badge badge-neutral">{m.aiMeta.status}</span>
-                        </div>
-                      )}
-                    </div>
-                    {m.aiMeta?.emergency_escalation_triggered && m.aiMeta.emergency_banner && (
-                      <div className="alert alert-danger" style={{ marginBottom: 8 }}>
-                        <PhoneCall size={16} style={{ flexShrink: 0 }} />
-                        <div>{m.aiMeta.emergency_banner}</div>
-                      </div>
-                    )}
-                    <div style={{ whiteSpace: "pre-wrap", fontSize: "0.88rem" }}>{m.text}</div>
-                    {m.aiMeta && (
-                      <div style={{ marginTop: 10 }} className="stack-xs">
-                        <CitationList
-                          citations={m.aiMeta.citations}
-                          onOpenDocumentId={(docId) => {
-                            const found = documents.find((d) => d.id === docId);
-                            if (found) setViewerDoc(found);
-                          }}
-                        />
-                        <div style={{ fontSize: "0.75rem", color: "#475569" }}>{m.aiMeta.disclaimer}</div>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void sendAiMessage();
-                }}
-                className="row-wrap"
-              >
-                <input
-                  ref={assistantDocumentInputRef}
-                  type="file"
-                  accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,application/pdf,image/*,text/plain"
-                  style={{ display: "none" }}
-                  onChange={(e) => void handleAssistantDocumentUpload(e)}
-                />
-                <button
-                  className="btn btn-outline"
-                  type="button"
-                  disabled={uploading || chatLoading}
-                  onClick={() => assistantDocumentInputRef.current?.click()}
-                >
-                  <Upload size={15} /> {uploading ? "Uploading..." : "Attach report"}
-                </button>
-                <input
-                  className="input"
-                  style={{ flex: 1, minWidth: 180 }}
-                  value={chatInput}
-                  onChange={(e) => setChatInput(e.target.value)}
-                  placeholder="Ask a question or attach a report to explain..."
-                />
-                <button className="btn btn-primary" type="submit" disabled={chatLoading || uploading}>
-                  <Send size={15} /> {chatLoading ? "Checking..." : "Ask Assistant"}
-                </button>
-              </form>
-              <div style={{ fontSize: "0.76rem", color: "#64748b" }}>
-                Attach a PDF, image, or text report. The assistant explains extracted text; unreadable scans need text review first.
-              </div>
-              <div className="alert alert-info" style={{ margin: 0, fontSize: "0.78rem" }}>
-                For this academic prototype, use fictional or de-identified reports when possible. Remove names, addresses, and health IDs before uploading.
-              </div>
-            </div>
-
-            <div className="card stack-sm" style={{ borderColor: "#fca5a5", background: "#fffafa" }}>
-              <h3 style={{ margin: 0, color: "#991b1b", display: "flex", alignItems: "center", gap: 8 }}>
-                <PhoneCall size={18} /> Urgent Help & Hospital Contact
-              </h3>
-              <p style={{ margin: 0, fontSize: "0.85rem", color: "#7f1d1d" }}>
-                The AI assistant is NEVER a gatekeeper for emergency care. If you have severe symptoms or need urgent help:
-              </p>
-              <div className="card-subtle" style={{ background: "#fff" }}>
-                <strong>Emergency Ambulance / Helpline:</strong>
-                <div className="mono" style={{ fontSize: "1.05rem", color: "#b91c1c" }}>108 / 112 / 911</div>
-              </div>
-              {data.hospitals.map((h) => (
-                <div key={h.id} className="card-subtle" style={{ background: "#fff" }}>
-                  <strong>{h.name} ED</strong>
-                  <div className="mono" style={{ fontSize: "0.86rem" }}>{h.emergency_phone}</div>
-                  <div style={{ fontSize: "0.76rem", color: "#475569" }}>{h.city}</div>
-                </div>
-              ))}
-            </div>
-          </div>
+          <PatientAssistantPanel
+            profile={profile}
+            prescriptions={prescriptions}
+            documents={documents}
+            hospitals={data.hospitals}
+            messages={messages}
+            chatInput={chatInput}
+            chatLoading={chatLoading}
+            uploading={uploading}
+            geminiActiveLabel={geminiActiveLabel}
+            onChatInputChange={setChatInput}
+            onSendMessage={(q) => void sendAiMessage(q)}
+            onAttachFile={(e) => void handleAssistantDocumentUpload(e)}
+            onOpenDocument={setViewerDoc}
+          />
         )}
 
         {tab === "consent" && (

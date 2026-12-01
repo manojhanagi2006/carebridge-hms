@@ -20,3 +20,9 @@ backend/storage/uploads/*
 .idea/
 .DS_Store
 Thumbs.db
+
+# Root-level local environment and generated demo data
+.venv/
+carebridge.db
+/storage/uploads/*
+!/storage/uploads/.gitkeep
