@@ -214,7 +214,7 @@ export function PatientAssistantPanel({
             </div>
           </div>
           <span className={`badge ${geminiActiveLabel ? "badge-signed" : "badge-review"}`}>
-            <Sparkles size={12} /> {geminiActiveLabel || "Live Gemini AI"}
+            <Sparkles size={12} /> { "Let's chat!"}
           </span>
         </div>
 
@@ -270,11 +270,11 @@ export function PatientAssistantPanel({
                   <div className="row-between">
                     <div className="row-wrap" style={{ gap: 6 }}>
                       <strong style={{ fontSize: "0.82rem", color: "#0f4c81" }}>
-                        CareBridge Gemini Assistant
+                        CareBridge Health Buddy
                       </strong>
                       {m.aiMeta && (
                         <span className="badge badge-ai" style={{ fontSize: "0.7rem" }}>
-                          Gemini • {m.aiMeta.model_name}
+                          CareBridge • {m.aiMeta.model_name}
                         </span>
                       )}
                     </div>
@@ -397,7 +397,7 @@ export function PatientAssistantPanel({
             <div className="chat-row chat-row-ai">
               <div className="chat-bubble-ai ai-loading-bubble">
                 <Sparkles size={15} className="spin-subtle" />
-                <span>Consulting Gemini and checking your health summary...</span>
+                <span>Consulting carebridge and checking your health summary...</span>
               </div>
             </div>
           )}
@@ -434,7 +434,7 @@ export function PatientAssistantPanel({
             placeholder="Ask about symptoms, home remedies, OTC tablets, precautions, or your health records..."
           />
           <button className="btn btn-primary" type="submit" disabled={chatLoading || uploading || !chatInput.trim()}>
-            <Send size={15} /> {chatLoading ? "Thinking..." : "Ask Gemini"}
+            <Send size={15} /> {chatLoading ? "Thinking..." : "Ask "}
           </button>
         </form>
         <div style={{ fontSize: "0.75rem", color: "#64748b" }}>
@@ -451,7 +451,7 @@ export function PatientAssistantPanel({
             <span className="badge badge-confirmed">{profile.blood_group}</span>
           </div>
           <p style={{ margin: 0, fontSize: "0.78rem", color: "#475569" }}>
-            Gemini automatically checks these recorded details before suggesting home remedies or OTC tablets:
+            CareBridge automatically checks these recorded details before suggesting home remedies or OTC tablets:
           </p>
           <div className="summary-kv">
             <div>

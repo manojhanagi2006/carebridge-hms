@@ -88,6 +88,11 @@ export function JuniorDashboard() {
   const [editProtocols, setEditProtocols] = useState<string[]>([]);
   const [executionNotes, setExecutionNotes] = useState("");
 
+  const pendingReviewCount = encounters.filter((enc) =>
+    ["pending_senior_review", "more_info_requested", "escalated_on_call"].includes(enc.status)
+  ).length;
+  const completedCount = encounters.filter((enc) => enc.status === "completed").length;
+
   // AI Draft & Missing info state
   const [aiNoteResult, setAiNoteResult] = useState<AIResponse | null>(null);
   const [draftNoteText, setDraftNoteText] = useState("");
@@ -377,7 +382,28 @@ export function JuniorDashboard() {
       title="Junior Doctor Portal"
       subtitle={ctx ? `${ctx.hospital.name} • Senior Status: ${ctx.any_senior_available ? "Available" : "Unavailable (On-Call Escalation Active)"}` : "Emergency Intake"}
     >
-      <div className="stack-md">
+      <div className="jd-page stack-md">
+        <section className="jd-intro">
+          <div>
+            <div className="jd-eyebrow">Emergency department · Care team workspace</div>
+            <h1>Emergency desk</h1>
+            <p>Review active cases, document triage and coordinate a clear senior handoff.</p>
+          </div>
+          <div className="jd-intro-meta">
+            <span className={`jd-availability ${ctx?.any_senior_available ? "is-available" : "is-on-call"}`}>
+              <span /> {ctx?.any_senior_available ? "Senior coverage available" : "On-call pathway active"}
+            </span>
+            {ctx && <span className="jd-hospital-name">{ctx.hospital.name}</span>}
+          </div>
+        </section>
+
+        <section className="jd-stats" aria-label="Encounter queue summary">
+          <div className="jd-stat-card"><span className="jd-stat-icon teal"><FileText size={18} /></span><div><span>Open encounters</span><strong>{encounters.filter((enc) => enc.status !== "completed").length}</strong></div></div>
+          <div className="jd-stat-card"><span className="jd-stat-icon amber"><PhoneForwarded size={18} /></span><div><span>Senior attention</span><strong>{pendingReviewCount}</strong></div></div>
+          <div className="jd-stat-card"><span className={`jd-stat-icon ${ctx?.any_senior_available ? "green" : "blue"}`}><CheckCircle2 size={18} /></span><div><span>Senior coverage</span><strong className="jd-stat-word">{ctx ? (ctx.any_senior_available ? "Available" : "On call") : "Checking"}</strong></div></div>
+          <div className="jd-stat-card"><span className="jd-stat-icon slate"><ClipboardCheck size={18} /></span><div><span>Completed cases</span><strong>{completedCount}</strong></div></div>
+        </section>
+
         {ctx && !ctx.any_senior_available && (
           <div className="alert alert-warning">
             <PhoneForwarded size={18} />

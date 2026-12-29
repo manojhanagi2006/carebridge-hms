@@ -116,6 +116,11 @@ export function SeniorDashboard() {
     }
     return true;
   });
+  const waitingReviewCount = encounters.filter((enc) =>
+    enc.status === "pending_senior_review" || enc.status === "escalated_on_call"
+  ).length;
+  const moreInfoCount = encounters.filter((enc) => enc.status === "more_info_requested").length;
+  const completedCount = encounters.filter((enc) => enc.status === "completed").length;
 
   const openCase = async (enc: Encounter) => {
     setError(null);
@@ -280,8 +285,20 @@ export function SeniorDashboard() {
       title="Senior Doctor Portal"
       subtitle={ctx ? `${ctx.hospital.name} • Clinical Sign-Off & Source Verification` : "Senior Review"}
     >
-      <div className="stack-md">
-        <div className="card row-between">
+      <div className="sd-page stack-md">
+        <section className="sd-intro">
+          <div>
+            <div className="sd-eyebrow">Clinical team · Care review workspace</div>
+            <h1>Senior review desk</h1>
+            <p>Verify source records, guide the care team and sign off when your review is complete.</p>
+          </div>
+          <div className="sd-intro-hospital">
+            <span className={`sd-coverage-dot ${user?.is_available ? "available" : "on-call"}`} />
+            <span><strong>{ctx?.hospital.name || "Hospital review queue"}</strong><small>{user?.is_available ? "Available for immediate review" : "On-call escalation active"}</small></span>
+          </div>
+        </section>
+
+        <div className="sd-shift-card card row-between">
           <div>
             <strong>Senior Shift Availability:</strong>{" "}
             <span className={`badge ${user?.is_available ? "badge-signed" : "badge-danger"}`}>
@@ -294,6 +311,13 @@ export function SeniorDashboard() {
           </button>
         </div>
 
+        <section className="sd-stats" aria-label="Senior review summary">
+          <div className="sd-stat-card"><span className="sd-stat-icon amber"><ClipboardList size={18} /></span><div><small>Waiting review</small><strong>{waitingReviewCount}</strong><em>Cases in your queue</em></div></div>
+          <div className="sd-stat-card"><span className="sd-stat-icon blue"><MessageSquareWarning size={18} /></span><div><small>More information</small><strong>{moreInfoCount}</strong><em>Returned for updates</em></div></div>
+          <div className="sd-stat-card"><span className={`sd-stat-icon ${user?.is_available ? "green" : "slate"}`}><CheckCircle2 size={18} /></span><div><small>Shift status</small><strong className="sd-stat-word">{user?.is_available ? "Available" : "On call"}</strong><em>Set by your availability</em></div></div>
+          <div className="sd-stat-card"><span className="sd-stat-icon teal"><History size={18} /></span><div><small>Completed cases</small><strong>{completedCount}</strong><em>In current queue</em></div></div>
+        </section>
+
         {error && <div className="alert alert-danger">{error}</div>}
         {notice && <div className="alert alert-success">{notice}</div>}
 
@@ -305,8 +329,8 @@ export function SeniorDashboard() {
           }}
         />
 
-        <div className="split-layout">
-          <div className="card stack-sm">
+        <div className="split-layout sd-workspace">
+          <div className="card stack-sm sd-queue-panel">
             <h3 style={{ margin: 0 }}>Review Queues</h3>
             <div className="row-wrap">
               <button
@@ -375,7 +399,7 @@ export function SeniorDashboard() {
               </div>
             ) : (
               <>
-                <div className="card stack-sm">
+                <div className="card stack-sm sd-case-panel">
                   <div className="row-between">
                     <div>
                       <h2 style={{ margin: 0, fontSize: "1.18rem" }}>
@@ -423,17 +447,17 @@ export function SeniorDashboard() {
                     <span className="badge badge-ai">Draft / Support Only</span>
                   </div>
 
-                  <div className="tabs" style={{ marginBottom: 8 }}>
-                    <button className={`tab-btn ${aiTab === "summary" ? "active" : ""}`} onClick={() => setAiTab("summary")}>
+                  <div className="sd-tabs" role="tablist" aria-label="Senior AI review tools">
+                    <button className={`sd-tab ${aiTab === "summary" ? "active" : ""}`} aria-selected={aiTab === "summary"} role="tab" onClick={() => setAiTab("summary")}>
                       AI History Summarizer
                     </button>
-                    <button className={`tab-btn ${aiTab === "copilot" ? "active" : ""}`} onClick={() => setAiTab("copilot")}>
+                    <button className={`sd-tab ${aiTab === "copilot" ? "active" : ""}`} aria-selected={aiTab === "copilot"} role="tab" onClick={() => setAiTab("copilot")}>
                       AI Doctor Copilot
                     </button>
-                    <button className={`tab-btn ${aiTab === "source" ? "active" : ""}`} onClick={() => setAiTab("source")}>
+                    <button className={`sd-tab ${aiTab === "source" ? "active" : ""}`} aria-selected={aiTab === "source"} role="tab" onClick={() => setAiTab("source")}>
                       Source Verification View
                     </button>
-                    <button className={`tab-btn ${aiTab === "checklist" ? "active" : ""}`} onClick={() => setAiTab("checklist")}>
+                    <button className={`sd-tab ${aiTab === "checklist" ? "active" : ""}`} aria-selected={aiTab === "checklist"} role="tab" onClick={() => setAiTab("checklist")}>
                       Document Availability Checker
                     </button>
                   </div>

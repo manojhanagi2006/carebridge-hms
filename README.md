@@ -25,7 +25,22 @@ python -m pip install -r requirements.txt
 python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-The API is at `http://127.0.0.1:8000`; interactive API documentation is at `http://127.0.0.1:8000/docs`. On first startup, the app creates the SQLite database, local upload directory, and fictional demo records.
+The API is at `http://127.0.0.1:8000`; interactive API documentation is at `http://127.0.0.1:8000/docs`. On first startup, the app creates the database tables, local upload directory, and fictional demo records.
+
+#### Use Supabase PostgreSQL
+
+1. In Supabase, open **Connect** and choose **Session pooler** (port `5432`) for a persistent backend such as this FastAPI app.
+2. Copy the PostgreSQL connection string.
+3. In `backend/.env`, set `DATABASE_URL` to that string. Keep the password URL-encoded if it contains special characters such as `@`, `#`, `/`, or `%`.
+4. Ensure the URL contains SSL mode, for example:
+
+```env
+DATABASE_URL=postgresql://postgres.PROJECT_REF:DATABASE_PASSWORD@aws-0-REGION.pooler.supabase.com:5432/postgres?sslmode=require
+```
+
+The `postgresql://` form is supported by SQLAlchemy with the installed `psycopg2-binary` driver. If the dashboard gives a different pooler host or includes `?pgbouncer=true`, keep the dashboard-provided host/query and add `&sslmode=require` if SSL mode is absent.
+
+After changing `.env`, restart Uvicorn. On startup, the app creates its tables in Supabase and seeds fictional demo records only when the corresponding records do not already exist. Existing SQLite data is not migrated automatically; use a database migration/export process if you need to copy it into Supabase.
 
 ### Frontend
 

@@ -317,7 +317,28 @@ export function PatientDashboard() {
       title="Patient Portal"
       subtitle={`Health ID: ${profile.health_id} • ${profile.full_name}`}
     >
-      <div className="stack-md">
+      <div className="pd-page stack-md">
+        <section className="pd-welcome">
+          <div className="pd-welcome-copy">
+            <div className="pd-eyebrow">Your secure care space</div>
+            <h1>Welcome back, {profile.full_name}</h1>
+            <p>Keep your health information, documents, care timeline and follow-ups close at hand.</p>
+          </div>
+          <div className="pd-verified">
+            <span className="pd-verified-icon"><ShieldCheck size={18} /></span>
+            <span><strong>Identity verified</strong><small>{profile.verification_method}</small></span>
+          </div>
+          <span className="pd-orb pd-orb-one" />
+          <span className="pd-orb pd-orb-two" />
+        </section>
+
+        <section className="pd-summary" aria-label="Your care summary">
+          <div className="pd-summary-card"><span className="pd-summary-icon docs"><FileText size={18} /></span><span className="pd-summary-copy"><small>Health documents</small><strong>{documents.length}</strong><em>{unconfirmedDocs.length ? `${unconfirmedDocs.length} to review` : "All reviews up to date"}</em></span></div>
+          <div className="pd-summary-card"><span className="pd-summary-icon meds"><CalendarClock size={18} /></span><span className="pd-summary-copy"><small>Medication reminders</small><strong>{reminders.length}</strong><em>Clinician scheduled</em></span></div>
+          <div className="pd-summary-card"><span className="pd-summary-icon timeline"><CheckCircle2 size={18} /></span><span className="pd-summary-copy"><small>Care timeline</small><strong>{encounters.length}</strong><em>Recorded encounters</em></span></div>
+          <div className="pd-summary-card"><span className="pd-summary-icon privacy"><ShieldCheck size={18} /></span><span className="pd-summary-copy"><small>Sharing permissions</small><strong>{consent_grants.filter((grant) => grant.status === "active").length}</strong><em>Active access grants</em></span></div>
+        </section>
+
         {error && <div className="alert alert-danger">{error}</div>}
         {notice && <div className="alert alert-success">{notice}</div>}
 
@@ -342,23 +363,23 @@ export function PatientDashboard() {
           </div>
         )}
 
-        <div className="tabs" role="tablist">
-          <button className={`tab-btn ${tab === "assistant" ? "active" : ""}`} onClick={() => setTab("assistant")}>
+        <div className="pd-tabs" role="tablist" aria-label="Patient portal sections">
+          <button className={`pd-tab ${tab === "assistant" ? "active" : ""}`} aria-selected={tab === "assistant"} role="tab" onClick={() => setTab("assistant")}>
             Patient AI Assistant
           </button>
-          <button className={`tab-btn ${tab === "overview" ? "active" : ""}`} onClick={() => setTab("overview")}>
+          <button className={`pd-tab ${tab === "overview" ? "active" : ""}`} aria-selected={tab === "overview"} role="tab" onClick={() => setTab("overview")}>
             Overview & QR ID
           </button>
-          <button className={`tab-btn ${tab === "documents" ? "active" : ""}`} onClick={() => setTab("documents")}>
+          <button className={`pd-tab ${tab === "documents" ? "active" : ""}`} aria-selected={tab === "documents"} role="tab" onClick={() => setTab("documents")}>
             Documents & OCR Review ({documents.length})
           </button>
-          <button className={`tab-btn ${tab === "meds" ? "active" : ""}`} onClick={() => setTab("meds")}>
+          <button className={`pd-tab ${tab === "meds" ? "active" : ""}`} aria-selected={tab === "meds"} role="tab" onClick={() => setTab("meds")}>
             Medications & Reminders ({reminders.length})
           </button>
-          <button className={`tab-btn ${tab === "timeline" ? "active" : ""}`} onClick={() => setTab("timeline")}>
+          <button className={`pd-tab ${tab === "timeline" ? "active" : ""}`} aria-selected={tab === "timeline"} role="tab" onClick={() => setTab("timeline")}>
             Timeline & Signed Plans ({encounters.length})
           </button>
-          <button className={`tab-btn ${tab === "consent" ? "active" : ""}`} onClick={() => setTab("consent")}>
+          <button className={`pd-tab ${tab === "consent" ? "active" : ""}`} aria-selected={tab === "consent"} role="tab" onClick={() => setTab("consent")}>
             Consent & Hospital Sharing
           </button>
         </div>

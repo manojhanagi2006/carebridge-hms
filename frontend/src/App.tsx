@@ -1,5 +1,6 @@
 import React from "react";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router-dom";
+import { ArrowLeft, LoaderCircle, ShieldAlert } from "lucide-react";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { LandingPage } from "./pages/LandingPage";
 import { RoleLoginPage } from "./pages/RoleLoginPage";
@@ -13,7 +14,17 @@ import type { RoleType } from "./types";
 function RequireRole({ role, children }: { role: RoleType; children: React.ReactNode }) {
   const { user, loading } = useAuth();
   if (loading) {
-    return <div style={{ padding: 32 }}>Checking session...</div>;
+    return (
+      <main className="route-state-wrap" aria-live="polite">
+        <section className="route-state-card route-loading-card">
+          <div className="route-state-icon"><LoaderCircle size={21} /></div>
+          <div className="route-state-eyebrow">Secure access</div>
+          <h1>Checking your session</h1>
+          <p>Confirming your account and role before opening the portal.</p>
+          <div className="route-progress" aria-hidden="true"><span /></div>
+        </section>
+      </main>
+    );
   }
   if (!user) {
     const loginMap: Record<RoleType, string> = {
@@ -26,14 +37,23 @@ function RequireRole({ role, children }: { role: RoleType; children: React.React
   }
   if (user.role !== role) {
     return (
-      <div style={{ padding: 32, maxWidth: 640, margin: "40px auto" }} className="card">
-        <h2>Unauthorized Portal Access</h2>
-        <p>
-          You are currently signed in as <strong>{user.role.replace("_", " ")}</strong>, which cannot open the{" "}
-          <strong>{role.replace("_", " ")}</strong> portal.
-        </p>
-        <a href="/" className="btn btn-primary btn-sm">Return to Role Portal Directory</a>
-      </div>
+      <main className="route-state-wrap">
+        <section className="route-state-card route-denied-card">
+          <div className="route-state-icon is-warning"><ShieldAlert size={21} /></div>
+          <div className="route-state-eyebrow">Portal access</div>
+          <h1>This account is for another portal</h1>
+          <p>
+            You’re signed in as <strong>{user.role.replace("_", " ")}</strong>. That account can’t open the{" "}
+            <strong>{role.replace("_", " ")}</strong> portal.
+          </p>
+          <div className="route-role-summary">
+            <div><span>Current account</span><strong>{user.role.replace("_", " ")}</strong></div>
+            <span className="route-role-arrow">→</span>
+            <div><span>Requested portal</span><strong>{role.replace("_", " ")}</strong></div>
+          </div>
+          <Link to="/" className="btn btn-primary route-return"><ArrowLeft size={15} /> Return to portal directory</Link>
+        </section>
+      </main>
     );
   }
   return <>{children}</>;

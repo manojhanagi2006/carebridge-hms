@@ -73,79 +73,71 @@ export function RoleLoginPage({ role }: { role: RoleType }) {
 
   return (
     <Layout title={meta.title} subtitle={meta.subtitle}>
-      <div className="grid-2" style={{ maxWidth: 940, margin: "12px auto" }}>
-        <div className="card stack-md">
-          <div>
-            <h2 style={{ margin: "0 0 6px" }}>{meta.title}</h2>
-            <p style={{ margin: 0, fontSize: "0.86rem", color: "#475569" }}>{meta.subtitle}</p>
+      <div className={`rl-layout role-${role}`}>
+        <aside className="rl-welcome">
+          <div className="rl-mark"><KeyRound size={20} /></div>
+          <div className="rl-eyebrow">CareBridge · Secure access</div>
+          <h1>{meta.title.replace(" Login", "")}</h1>
+          <p>{meta.subtitle}</p>
+          <div className="rl-checklist">
+            <div><span>✓</span><p><strong>Your role, your workspace</strong><small>Sign in to the tools designed for your portal.</small></p></div>
+            <div><span>✓</span><p><strong>Protected access</strong><small>Role permissions are checked across the application.</small></p></div>
           </div>
+          <div className="rl-welcome-foot"><span className="rl-status-dot" /> CareBridge environment</div>
+          <div className="rl-ring rl-ring-one" />
+          <div className="rl-ring rl-ring-two" />
+        </aside>
 
-          {error && <div className="alert alert-danger">{error}</div>}
-
-          <form onSubmit={handleSubmit} className="stack-sm">
-            <div>
-              <label className="field-label" htmlFor="login-email">Email</label>
-              <input
-                id="login-email"
-                className="input"
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@carebridge.demo"
-              />
+        <div className="rl-content">
+          <section className="rl-card rl-login-card">
+            <div className="rl-card-heading">
+              <div className="rl-card-icon"><LogIn size={18} /></div>
+              <div><div className="rl-card-kicker">Welcome back</div><h2>Sign in to continue</h2></div>
             </div>
-            <div>
-              <label className="field-label" htmlFor="login-password">Password</label>
-              <input
-                id="login-password"
-                className="input"
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter password"
-              />
-            </div>
-            <button className="btn btn-primary" type="submit" disabled={submitting}>
-              <LogIn size={16} /> {submitting ? "Signing in..." : `Sign In as ${role.replace("_", " ")}`}
-            </button>
-          </form>
-
-          {role === "patient" && (
-            <div style={{ fontSize: "0.86rem", color: "#475569" }}>
-              New fictional patient? <Link to="/register/patient">Register & verify demo identity</Link>
-            </div>
-          )}
-        </div>
-
-        <div className="card stack-sm">
-          <div className="row-wrap">
-            <KeyRound size={18} color="#0f4c81" />
-            <h3 style={{ margin: 0 }}>Demo Accounts for This Portal</h3>
-          </div>
-          <p style={{ margin: 0, fontSize: "0.82rem", color: "#475569" }}>
-            Click a demo profile below to populate credentials. Backend still validates password and enforces role permissions on every API call.
-          </p>
-          {demoAccounts.map((acc) => (
-            <div key={acc.email} className="card-subtle row-between">
-              <div>
-                <div style={{ fontWeight: 600, fontSize: "0.9rem" }}>{acc.name}</div>
-                <div style={{ fontSize: "0.78rem", color: "#475569" }}>{acc.hospital}</div>
-                <div className="mono" style={{ fontSize: "0.75rem", color: "#334155" }}>{acc.email}</div>
+            {error && <div className="alert alert-danger">{error}</div>}
+            <form onSubmit={handleSubmit} className="rl-form">
+              <div className="rl-field">
+                <label className="field-label" htmlFor="login-email">Email address</label>
+                <input id="login-email" className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@carebridge.demo" autoComplete="username" />
               </div>
-              <button
-                type="button"
-                className="btn btn-outline btn-sm"
-                onClick={() => {
-                  setEmail(acc.email);
-                  setPassword(acc.password);
-                }}
-              >
-                Use Demo Account
+              <div className="rl-field">
+                <label className="field-label" htmlFor="login-password">Password</label>
+                <input id="login-password" className="input" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Enter password" autoComplete="current-password" />
+              </div>
+              <button className="btn btn-primary rl-submit" type="submit" disabled={submitting}>
+                <LogIn size={16} /> {submitting ? "Signing in..." : `Sign in as ${role.replace("_", " ")}`}
               </button>
+            </form>
+            {role === "patient" && (
+              <div className="rl-register">New patient? <Link to="/register/patient">Create and verify your account <span>→</span></Link></div>
+            )}
+          </section>
+
+          <section className="rl-card rl-demo-card">
+            <div className="rl-demo-heading">
+              <div className="rl-card-icon is-key"><KeyRound size={17} /></div>
+              <div><h3>Demo accounts</h3><p>Choose a profile to fill the sign-in form.</p></div>
+              <span className="rl-demo-count">{demoAccounts.length}</span>
             </div>
-          ))}
+            <div className="rl-account-list">
+              {demoAccounts.length === 0 ? (
+                <div className="rl-empty-accounts">No demo accounts are available for this portal right now.</div>
+              ) : demoAccounts.map((acc) => (
+                <div key={acc.email} className="rl-account">
+                  <div className="rl-account-avatar">{acc.name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}</div>
+                  <div className="rl-account-info">
+                    <strong>{acc.name}</strong>
+                    <small>{acc.hospital}</small>
+                    <code className="mono">{acc.email}</code>
+                  </div>
+                  <button type="button" className="btn btn-outline btn-sm rl-use-account" onClick={() => { setEmail(acc.email); setPassword(acc.password); }}>
+                    Use account
+                  </button>
+                </div>
+              ))}
+            </div>
+            <div className="rl-demo-foot">Passwords are validated by the demo backend for this role.</div>
+          </section>
         </div>
       </div>
     </Layout>

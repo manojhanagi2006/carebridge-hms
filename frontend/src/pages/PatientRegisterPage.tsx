@@ -60,83 +60,107 @@ export function PatientRegisterPage() {
   };
 
   return (
-    <Layout title="Patient Registration & Demo Identity Verification" subtitle="Issues a unique Health ID & rotating QR token">
-      <div className="card stack-md" style={{ maxWidth: 760, margin: "0 auto" }}>
-        <div className="alert alert-info">
-          <ShieldCheck size={18} />
-          <div>
-            <strong>Demo Identity Verification:</strong> Enter fictional details only. Use demo OTP <code className="mono">123456</code> to verify your demo profile and generate your Health ID and secure QR token.
+    <Layout title="Patient Registration" subtitle="Create a secure patient profile and Health ID">
+      <div className="pr-layout">
+        <aside className="pr-intro-panel">
+          <div className="pr-intro-mark"><ShieldCheck size={23} /></div>
+          <div className="pr-eyebrow">CareBridge patient portal</div>
+          <h1>Your care,<br />connected.</h1>
+          <p>Create a patient profile to keep your health information and care history together.</p>
+          <div className="pr-benefits">
+            <div><span>01</span><p><strong>A unique Health ID</strong><small>A simple way to find your patient profile.</small></p></div>
+            <div><span>02</span><p><strong>One place for your records</strong><small>Review documents and follow-ups in your portal.</small></p></div>
+            <div><span>03</span><p><strong>Sharing under your control</strong><small>Manage hospital access from your account.</small></p></div>
           </div>
-        </div>
+          <div className="pr-demo-note"><ShieldCheck size={16} /><span><strong>Demo environment</strong><small>Use fictional details only. This form uses the demo verification code.</small></span></div>
+          <div className="pr-decoration pr-decoration-one" />
+          <div className="pr-decoration pr-decoration-two" />
+        </aside>
 
-        {error && <div className="alert alert-danger">{error}</div>}
-
-        <form onSubmit={handleSubmit} className="stack-sm">
-          <div className="grid-2">
-            <div>
-              <label className="field-label">Full Name (Fictional)</label>
-              <input className="input" required value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="e.g., Kiran Rao" />
-            </div>
-            <div>
-              <label className="field-label">Email</label>
-              <input className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="kiran.demo@carebridge.demo" />
-            </div>
-            <div>
-              <label className="field-label">Password</label>
-              <input className="input" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
-            </div>
-            <div>
-              <label className="field-label">Date of Birth</label>
-              <input className="input" type="date" required value={dob} onChange={(e) => setDob(e.target.value)} />
-            </div>
-            <div>
-              <label className="field-label">Sex</label>
-              <select className="select" value={sex} onChange={(e) => setSex(e.target.value)}>
-                <option value="Female">Female</option>
-                <option value="Male">Male</option>
-                <option value="Other">Other</option>
-              </select>
-            </div>
-            <div>
-              <label className="field-label">Blood Group</label>
-              <input className="input" value={bloodGroup} onChange={(e) => setBloodGroup(e.target.value)} placeholder="Optional (e.g., O+)" />
-            </div>
-            <div>
-              <label className="field-label">Phone</label>
-              <input className="input" required value={phone} onChange={(e) => setPhone(e.target.value)} />
-            </div>
-            <div>
-              <label className="field-label">Emergency Contact</label>
-              <input className="input" required value={emergencyContact} onChange={(e) => setEmergencyContact(e.target.value)} />
-            </div>
-            <div>
-              <label className="field-label">Primary Hospital</label>
-              <select className="select" value={hospitalCode} onChange={(e) => setHospitalCode(e.target.value as "HOSP_A" | "HOSP_B")}>
-                <option value="HOSP_A">Northstar General Hospital (Hospital A)</option>
-                <option value="HOSP_B">Riverbend Medical Center (Hospital B)</option>
-              </select>
-            </div>
-            <div>
-              <label className="field-label">Demo Identity OTP Code (use 123456)</label>
-              <input className="input mono" required value={otp} onChange={(e) => setOtp(e.target.value)} placeholder="123456" inputMode="numeric" autoComplete="one-time-code" />
-            </div>
+        <section className="pr-form-card">
+          <div className="pr-form-heading">
+            <div className="pr-eyebrow">New patient profile</div>
+            <h2>Create your account</h2>
+            <p>Enter the details below to set up your profile and verify your demo identity.</p>
           </div>
 
-          <div className="grid-2">
-            <div>
-              <label className="field-label">Allergies (comma-separated)</label>
-              <input className="input" value={allergiesText} onChange={(e) => setAllergiesText(e.target.value)} placeholder="Leave blank if none; separate entries with commas" />
-            </div>
-            <div>
-              <label className="field-label">Chronic Conditions (comma-separated)</label>
-              <input className="input" value={conditionsText} onChange={(e) => setConditionsText(e.target.value)} placeholder="e.g., Asthma, Diabetes" />
-            </div>
-          </div>
+          {error && <div className="alert alert-danger">{error}</div>}
 
-          <button className="btn btn-teal" type="submit" disabled={submitting}>
-            <UserPlus size={16} /> {submitting ? "Creating Health Profile..." : "Verify Demo Identity & Create Health ID"}
-          </button>
-        </form>
+          <form onSubmit={handleSubmit} className="pr-form">
+            <section className="pr-form-section">
+              <div className="pr-section-heading"><span>1</span><div><h3>Personal details</h3><p>Basic information for your patient profile</p></div></div>
+              <div className="pr-fields-grid">
+                <div className="pr-field pr-field-wide">
+                  <label className="field-label">Full Name <span>(fictional)</span></label>
+                  <input className="input" required value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="e.g., Kiran Rao" />
+                </div>
+                <div className="pr-field">
+                  <label className="field-label">Email</label>
+                  <input className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="kiran.demo@carebridge.demo" />
+                </div>
+                <div className="pr-field">
+                  <label className="field-label">Password</label>
+                  <input className="input" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
+                </div>
+                <div className="pr-field">
+                  <label className="field-label">Date of birth</label>
+                  <input className="input" type="date" required value={dob} onChange={(e) => setDob(e.target.value)} />
+                </div>
+                <div className="pr-field">
+                  <label className="field-label">Sex</label>
+                  <select className="select" value={sex} onChange={(e) => setSex(e.target.value)}>
+                    <option value="Female">Female</option><option value="Male">Male</option><option value="Other">Other</option>
+                  </select>
+                </div>
+              </div>
+            </section>
+
+            <section className="pr-form-section">
+              <div className="pr-section-heading"><span>2</span><div><h3>Care information</h3><p>Contact and health details for your record</p></div></div>
+              <div className="pr-fields-grid">
+                <div className="pr-field">
+                  <label className="field-label">Blood group <span>(optional)</span></label>
+                  <input className="input" value={bloodGroup} onChange={(e) => setBloodGroup(e.target.value)} placeholder="e.g., O+" />
+                </div>
+                <div className="pr-field">
+                  <label className="field-label">Phone</label>
+                  <input className="input" required value={phone} onChange={(e) => setPhone(e.target.value)} />
+                </div>
+                <div className="pr-field">
+                  <label className="field-label">Emergency contact</label>
+                  <input className="input" required value={emergencyContact} onChange={(e) => setEmergencyContact(e.target.value)} />
+                </div>
+                <div className="pr-field">
+                  <label className="field-label">Primary hospital</label>
+                  <select className="select" value={hospitalCode} onChange={(e) => setHospitalCode(e.target.value as "HOSP_A" | "HOSP_B")}>
+                    <option value="HOSP_A">Northstar General Hospital (Hospital A)</option>
+                    <option value="HOSP_B">Riverbend Medical Center (Hospital B)</option>
+                  </select>
+                </div>
+                <div className="pr-field">
+                  <label className="field-label">Allergies <span>(comma-separated)</span></label>
+                  <input className="input" value={allergiesText} onChange={(e) => setAllergiesText(e.target.value)} placeholder="Leave blank if none" />
+                </div>
+                <div className="pr-field">
+                  <label className="field-label">Chronic conditions <span>(comma-separated)</span></label>
+                  <input className="input" value={conditionsText} onChange={(e) => setConditionsText(e.target.value)} placeholder="e.g., Asthma, Diabetes" />
+                </div>
+              </div>
+            </section>
+
+            <section className="pr-verify-section">
+              <div className="pr-section-heading"><span>3</span><div><h3>Verify your demo identity</h3><p>Enter the demo code shown in the verification note</p></div></div>
+              <label className="field-label" htmlFor="demo-otp">Demo identity code</label>
+              <input id="demo-otp" className="input mono pr-otp" required value={otp} onChange={(e) => setOtp(e.target.value)} placeholder="Enter 6-digit code" inputMode="numeric" autoComplete="one-time-code" />
+              <div className="pr-otp-hint">Demo code <code className="mono">123456</code></div>
+            </section>
+
+            <button className="btn btn-teal pr-submit" type="submit" disabled={submitting}>
+              <UserPlus size={16} /> {submitting ? "Creating Health Profile..." : "Verify and create Health ID"}
+            </button>
+            <div className="pr-form-foot"><ShieldCheck size={14} /> Your profile is created in the CareBridge demo environment.</div>
+          </form>
+        </section>
       </div>
     </Layout>
   );
